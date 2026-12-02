@@ -1,0 +1,590 @@
+/* ---- Modern full-bleed shell: overrides the original 1080px column layout ---- */
+:root{
+  --brown-deep:#2E1C0E;
+  --brown:#3A2415;
+  --brown-soft:#4A3120;
+  --gold-lt:#C8A24C;
+  --gut:clamp(14px,2.2vw,40px);
+}
+html{scroll-behavior:smooth;}
+body{overflow-x:hidden;}
+/* the DC host is viewport-height by default, which caps the sticky header's
+   containing block — let it grow with the content so the bar stays pinned */
+#dc-root, .sc-host{height:auto !important; min-height:100% !important;}
+a{color:var(--stamp-red);} a:hover{color:var(--ink);}
+
+/* full-bleed content blocks */
+.stats,
+.filter-console,
+.legend,
+main,
+footer,
+#compareWrap,
+#comparePanel,
+#compareLayout,
+#mapView,
+#statsViewFull,
+#basesViewFull,
+.show-more-wrap,
+#split-container.split-mode{
+  max-width:none !important;
+}
+.stats{margin:14px 0 0 !important; padding:0 var(--gut) !important;}
+.filter-console{margin:12px 0 10px !important; padding:0 var(--gut) !important;}
+.filter-console-inner{background:rgba(220,213,194,0.55); border-color:var(--line);}
+main{margin:0 0 40px !important; padding:0 var(--gut) !important;}
+footer{margin:0 !important; padding:34px var(--gut) 46px !important; border-top:1px solid var(--line); background:var(--paper-dark);}
+#statsViewFull, #basesViewFull{padding:0 var(--gut) 48px !important;}
+#compareLayout{padding:10px var(--gut) 40px !important;}
+#comparePanel{margin:0 0 24px !important; padding:0 var(--gut) !important;}
+#compareWrap{padding:0 !important;}
+.show-more-wrap{padding:20px var(--gut) 34px !important;}
+footer p{max-width:88ch;}
+/* the KPI toggle is pinned to the card's right edge — keep the breakdown clear of it */
+.stat-card--btn .breakdown-row{padding-right:126px;}
+@media (max-width:480px){ .stat-card--btn .breakdown-row{padding-right:0;} }
+
+/* ---- map + list side by side, both visible on entry ---- */
+/* Comfortable sizing restored — the screen is won back by layout, not by
+   squeezing: the control console runs in columns instead of stacked bands. */
+.stats{margin:14px 0 0 !important;}
+.stat-card{padding:12px 15px !important;}
+.stat-card .num{font-size:20px !important;}
+.stat-card .lbl{font-size:9.5px !important; margin-top:4px !important;}
+.filter-console{margin:12px 0 0 !important;}
+.filter-console-inner{padding:12px 14px !important;}
+.tl-bars{height:34px !important;}
+
+
+
+#split-container.split-mode{
+  display:grid !important;
+  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  column-gap:clamp(16px,1.8vw,30px);
+  padding:0 var(--gut) !important;
+  align-items:start;
+}
+#split-container.split-mode > #mapView{
+  grid-column:1; grid-row:1;
+  display:flex; flex-direction:column; min-height:0;
+  height:calc(100vh - var(--top-h, 320px));
+  min-height:380px;
+  padding:0 !important;
+}
+/* size the plate by the map's own aspect ratio — a percentage height inside an
+   auto-height flex column collapses the SVG to zero, which blanked the plate */
+#split-container.split-mode > #mapView > #mapSvgWrap{
+  flex:0 1 auto; width:100%;
+  aspect-ratio:960 / 500; max-height:100%; min-height:240px; height:auto;
+}
+#split-container.split-mode > #mapView > #mapSvgWrap > svg{width:100% !important; height:100% !important;}
+#split-container.split-mode > #mapCountryPanel{grid-column:1; grid-row:2; max-height:46vh; overflow-y:auto;}
+#split-container.split-mode > main#list{
+  grid-column:2; grid-row:1;
+  padding:0 8px 0 0 !important; margin:0 !important;
+  border-top:none !important;
+  height:calc(100vh - var(--top-h, 320px));
+  min-height:380px;
+  overflow-y:auto; overscroll-behavior:contain;
+}
+#split-container.split-mode > main#list .list-head{top:var(--bar-h,96px);}
+@media (min-width:981px){
+  #split-container.split-mode > main#list .list-head{top:0;}
+}
+#split-container.split-mode > main#list::-webkit-scrollbar{width:9px;}
+#split-container.split-mode > main#list::-webkit-scrollbar-thumb{background:var(--line); border-radius:6px;}
+#split-container.split-mode > .show-more-wrap{grid-column:2; grid-row:2; padding:10px 0 18px !important;}
+/* ---- MAP VIEW: map fills the left, data header + console + list stack right ---- */
+@media (min-width:900px){
+  body.map-layout > .stats,
+  body.map-layout > .filter-console{display:none !important;}
+
+  #split-container.split-mode{
+    grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr) !important;
+    grid-template-rows:minmax(0,1fr);
+    row-gap:12px;
+    /* definite height so both columns can scroll internally */
+    height:calc(100vh - var(--bar-h,96px) - 26px);
+    min-height:0;
+    padding:14px var(--gut) 12px !important;
+    align-items:stretch;
+    position:relative;
+  }
+  #split-container.split-mode > #mapView{
+    grid-column:1; grid-row:1 / span 4;
+    align-self:start;
+    min-height:0 !important; height:auto !important;
+  }
+  /* the grid gives #mapView a definite height, so the plate can fill it */
+  #split-container.split-mode > #mapView{height:100% !important; align-self:stretch;}
+  #split-container.split-mode > #mapView > #mapSvgWrap{
+    flex:1 1 auto; aspect-ratio:auto; height:auto; max-height:none; min-height:180px;
+  }
+  #split-container.split-mode > #mapView > #mapSvgWrap > svg{height:100% !important; width:100% !important;}
+  #split-container.split-mode > #mapCountryPanel{
+    position:absolute; left:var(--gut); bottom:14px; width:36vw; max-height:44vh;
+    overflow-y:auto; z-index:12;
+  }
+
+  /* the whole right column is ONE scroll area: header, console, then the list */
+  #split-container.split-mode > #mapRail{
+    grid-column:2; grid-row:1;
+    min-height:0; height:100%;
+    /* one scroll container: KPI strip, console, then the list in normal flow.
+       On tall screens the list starts above the fold; on short ones the rail scrolls. */
+    display:flex; flex-direction:column; gap:10px;
+    overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+    padding-right:6px;
+  }
+  #split-container.split-mode > #mapRail::-webkit-scrollbar{width:9px;}
+  #split-container.split-mode > #mapRail::-webkit-scrollbar-thumb{background:var(--line); border-radius:6px;}
+  #mapRail > *{flex:0 0 auto;}
+  #mapRail > *{min-width:0; max-width:100%;}
+  #mapRail > .stats,
+  #mapRail > .show-more-wrap{
+    margin:0 !important; padding:0 !important; min-height:0 !important; height:auto !important;
+  }
+  #mapRail > .filter-console{margin:0 !important; padding:0 !important;}
+  /* complete KPI panel, re-gridded for the narrow rail:
+     events+dates | countries / period | consistency / level (full) / type (full) */
+  #mapRail > .stats .stats-grid{
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    overflow:visible;
+  }
+  #mapRail > .stats .stats-grid > .stat-card{
+    grid-column:auto !important; min-width:0;
+    padding:10px 12px !important;
+    display:flex; flex-direction:column; justify-content:flex-start;
+  }
+  #mapRail > .stats .stats-grid > .stat-wide{grid-column:1 / -1 !important;}
+  #mapRail > .stats .stat-card .num{font-size:19px !important; white-space:nowrap;}
+  #mapRail > .stats .stat-card .lbl{font-size:8.5px !important; line-height:1.35; white-space:normal; overflow-wrap:normal;}
+  #mapRail > .stats .stat-duo{gap:12px !important; min-width:0;}
+  #mapRail > .stats .stat-duo-item{min-width:0; flex:1 1 0;}
+  #mapRail > .stats .breakdown-row{flex-wrap:wrap; row-gap:6px; padding-right:0 !important;}
+  /* period card: figure + label on the left, coverage toggle inline on the right */
+  #mapRail > .stats .stats-grid > .stat-card--btn:not(.stat-wide){
+    display:flex !important; flex-direction:column; justify-content:flex-start;
+  }
+  #mapRail > .stats .stats-grid > .stat-card--btn:not(.stat-wide) > .num{grid-column:1; grid-row:1;}
+  #mapRail > .stats .stats-grid > .stat-card--btn:not(.stat-wide) > .lbl{grid-column:1; grid-row:2;}
+  #mapRail > .stats .stats-grid > .stat-card--btn:not(.stat-wide) > .kpi-btn{
+    grid-column:2; grid-row:1 / span 2; margin-top:0 !important; align-self:center;
+    width:26px; height:26px; padding:0 !important; justify-content:center; gap:0 !important;
+  }
+  /* icon-only here; the label stays available as the tooltip */
+  #mapRail > .stats .stats-grid > .stat-card--btn:not(.stat-wide) > .kpi-btn > span{display:none !important;}
+  /* toggles flow under their card content instead of floating over it */
+  #mapRail > .stats .kpi-btn{
+    position:static !important; transform:none !important;
+    top:auto !important; right:auto !important; bottom:auto !important; left:auto !important;
+    align-self:flex-start; margin-top:8px;
+  }
+  /* cap the console so the list track always keeps usable height */
+  #mapRail > .filter-console{height:auto !important; min-height:auto !important; overflow:visible !important; min-width:0;}
+  #mapRail > .filter-console .filter-console-inner{padding:10px 12px !important; min-width:0;}
+  #mapRail > .filter-console .toolbar{flex-wrap:wrap !important; min-width:0;}
+  #mapRail > .filter-console .toolbar > *{min-width:0;}
+  #mapRail > .filter-console .search-wrap{flex:1 1 140px; min-width:120px;}
+  #mapRail > .filter-console .select-wrap{flex:1 1 calc(50% - 6px); min-width:0;}
+  #mapRail > .filter-console .select-wrap select{min-width:0; width:100%;}
+  #mapRail > .filter-console .year-range-wrap{flex-wrap:wrap; min-width:0;}
+  #mapRail > .filter-console .dual-range{flex:1 1 130px; min-width:110px;}
+  #mapRail > .filter-console .sort-inline{flex:1 1 100%; margin-left:0; min-width:0; margin-top:6px;}
+  #mapRail > .filter-console .sort-inline .sort-lbl{display:none;}
+  #mapRail > .filter-console .sort-inline select{min-width:0; flex:1 1 auto;}
+  #mapRail > .filter-console #timelineStrip .tl-cap{display:none;}
+  #mapRail > .filter-console #timelineStrip{margin-top:6px !important; padding-top:6px !important;}
+  #mapRail > .filter-console .tl-bars{height:30px !important;}
+  #mapRail > .filter-console .year-range-wrap{margin-top:6px !important; row-gap:6px;}
+  #mapRail > .filter-console .compare-btn{flex:0 0 auto;}
+  #mapRail > .filter-console .reset-btn{flex:0 0 auto;}
+  #mapRail > main#list{
+    min-height:0 !important; height:auto !important;
+    margin:0 !important; padding:0 !important; border-top:none !important;
+    overflow:visible !important;
+  }
+  #mapRail > main#list .list-head{top:0;}
+  /* the desktop row tracks have a ~506px min-content floor — two-line rows here */
+  /* single-line rows, same column order as the List tab, tighter middle */
+  #mapRail > main#list .row,
+  #mapRail > main#list .list-head{
+    grid-template-columns:minmax(130px,1fr) 64px 36px 60px 12px !important;
+    column-gap:6px !important;
+  }
+  /* one line: flag · name (truncates) · date */
+  #mapRail > main#list .row > .place{display:flex !important; align-items:baseline; gap:6px; white-space:nowrap; overflow:hidden;}
+  #mapRail > main#list .row > .place > .nm{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #mapRail > main#list .row > .place .year{display:inline !important; flex:0 0 auto; overflow:visible; margin:0 !important;}
+  #mapRail > main#list .row > .place br{display:none;}
+  /* the pct track fits "100%", not the word — show "%" in the rail header */
+  #mapRail > main#list .list-head > :nth-child(3){font-size:0 !important; text-align:right; overflow:hidden;}
+  #mapRail > main#list .list-head > :nth-child(3)::after{content:"%"; font-size:9px;}
+  #mapRail > main#list .row > .place .name, #mapRail > main#list .row > .place > b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #mapRail > main#list .row > .place{min-width:0;}
+  #mapRail > main#list .row > .place *{min-width:0;}
+  #mapRail > main#list .row > .type-badge{justify-self:end;}
+  #mapRail > main#list .row > .src-seg{min-width:0;}
+  #mapRail > .show-more-wrap{padding:0 0 2px !important;}
+
+  /* in the narrow right column the console runs as a single stack again */
+  #mapRail > .filter-console .filter-console-inner{display:grid !important;}
+  #split-container.split-mode > .filter-console #timelineStrip{
+    border-left:none !important; padding:8px 0 0 !important;
+    margin-top:8px !important; border-top:1px dashed var(--line) !important;
+  }
+  #mapRail > .filter-console .toolbar{flex-wrap:wrap !important;}
+  #mapRail > .filter-console .year-range-wrap{flex-wrap:wrap; margin-top:10px !important;}
+  #mapRail > .filter-console .sort-inline{margin-left:0;}
+
+}
+
+@media (max-width:899px){
+  /* single stacked fallback: map first, then header, console, list */
+  #split-container.split-mode{display:flex !important; flex-direction:column; height:auto !important; min-height:0 !important;}
+  #split-container.split-mode > #mapRail{order:3; display:block !important; height:auto !important; overflow:visible !important;}
+  #mapRail > .stats .breakdown, #mapRail > .stats .breakdown-row, #mapRail > .stats .kpi-btn{display:revert !important;}
+  #mapRail > .stats .stats-grid{display:grid !important; overflow:visible;}
+  #mapRail > .filter-console{margin-top:12px !important;}
+  #mapRail > main#list{overflow:visible !important; margin-top:12px !important;}
+  #split-container.split-mode > #mapView{order:1; height:auto !important; min-height:0 !important;}
+  #split-container.split-mode > #mapCountryPanel{position:static !important; width:auto !important; max-height:none !important; overflow:visible !important;}
+  #split-container.split-mode > main#list{
+    height:auto !important; min-height:0 !important; overflow:visible !important;
+    border-top:1px solid var(--line) !important; padding-top:14px !important; margin-top:14px !important;
+  }
+  #mapRail > .stats{position:static !important;}
+  #split-container.split-mode > #mapCountryPanel{order:2;}
+  #split-container.split-mode > .stats{order:3;}
+  #split-container.split-mode > .filter-console{order:4;}
+  #split-container.split-mode > main#list{order:5;}
+  #split-container.split-mode > .show-more-wrap{order:6;}
+}
+
+
+#mapRegionBtns{display:flex; flex-wrap:nowrap; gap:4px; flex:0 0 auto; min-width:0; margin:0 0 0 auto; padding-left:8px; border-left:1px solid var(--line);}
+#mainMapModeBtns{flex-wrap:nowrap !important; row-gap:0; gap:4px; overflow-x:auto; scrollbar-width:none; align-items:center;}
+#mainMapModeBtns::-webkit-scrollbar{display:none;}
+#mainMapModeBtns > .cmp-map-mode-btn, #mapRegionBtns > .cmp-map-mode-btn{flex:0 0 auto; white-space:nowrap;}
+
+/* ---- top bar: view tabs, language, export ---- */
+.oce-bar .view-tabs{margin:0 !important; gap:4px;}
+.oce-bar .view-tab{
+  border:1px solid rgba(236,231,218,0.22) !important;
+  border-radius:3px;
+  background:transparent !important;
+  color:rgba(236,231,218,0.72) !important;
+  letter-spacing:1.1px;
+  padding:8px 14px;
+}
+.oce-bar .view-tab:hover:not(.active){background:rgba(236,231,218,0.10) !important; color:#ECE7DA !important;}
+.oce-bar .view-tab.active{background:#ECE7DA !important; color:var(--brown-deep) !important; border-color:#ECE7DA !important;}
+
+.oce-bar #exportRail{position:static !important; margin:0 !important; padding:0 !important; display:flex;}
+.oce-bar #exportWrap{border-color:rgba(236,231,218,0.22); border-radius:3px;}
+.oce-bar .select-wrap{background:transparent !important; border:1px solid rgba(236,231,218,0.22) !important; border-radius:3px; color:#ECE7DA !important;}
+.oce-bar .select-wrap .sel-icon{color:#C8A24C;}
+.oce-bar .select-wrap:hover{background:rgba(236,231,218,0.10);}
+.oce-bar .cs-trigger{color:#ECE7DA !important;}
+.oce-bar .cs-arr{color:rgba(236,231,218,0.7);}
+.oce-bar #langSwitch{
+  position:static !important; left:auto !important; bottom:auto !important;
+  background:transparent; border:1px solid rgba(236,231,218,0.22); border-radius:3px; gap:0;
+}
+.oce-bar .lang-btn{color:rgba(236,231,218,0.65); padding:7px 9px;}
+.oce-bar .lang-btn:hover:not(.active){background:rgba(236,231,218,0.10); color:#ECE7DA;}
+.oce-bar .lang-btn.active{background:#ECE7DA; color:var(--brown-deep);}
+.oce-ico-btn{
+  display:inline-flex; align-items:center; gap:7px;
+  font-family:var(--mono); font-size:10.5px; letter-spacing:1.1px; text-transform:uppercase;
+  padding:8px 13px; border-radius:3px; cursor:pointer;
+  background:transparent; border:1px solid rgba(236,231,218,0.22); color:rgba(236,231,218,0.78);
+  transition:background .15s, color .15s, border-color .15s;
+}
+.oce-ico-btn:hover{background:rgba(236,231,218,0.10); color:#ECE7DA;}
+.oce-ico-btn svg{flex-shrink:0; display:block;}
+
+/* ============================================================
+   Modern refinement layer — keeps the archival paper/ink palette,
+   hairlines and mono type; softens surfaces, spacing and feedback.
+   ============================================================ */
+:root{
+  --shadow-sm:0 1px 2px rgba(46,28,14,0.06);
+  --shadow-md:0 2px 10px rgba(46,28,14,0.09);
+  --r:4px;
+}
+body{background:var(--paper);}
+
+/* KPI band — panel of cards instead of a flat bordered slab */
+.stats-grid{
+  border:1px solid var(--line) !important;
+  border-radius:var(--r);
+  overflow:hidden;
+  box-shadow:var(--shadow-md);
+  background:var(--paper-dark);
+}
+.stat-card{
+  border-right:1px solid var(--line) !important;
+  border-bottom:1px solid var(--line) !important;
+  transition:background .16s ease;
+}
+.stat-card:hover{background:rgba(236,231,218,0.55);}
+.stat-card .num{letter-spacing:-0.5px;}
+.stat-card .lbl{color:var(--ink-soft);}
+
+/* filter console — a real surface, not a hairline box */
+.filter-console-inner{
+  border:1px solid var(--line) !important;
+  border-radius:var(--r);
+  box-shadow:var(--shadow-sm);
+  background:rgba(236,231,218,0.72) !important;
+}
+.search-wrap input[type=text],
+.filter-console .toolbar input[type=text]{
+  border-radius:3px;
+  transition:border-color .15s, box-shadow .15s, background .15s;
+}
+.search-wrap input[type=text]:focus,
+.filter-console .toolbar input[type=text]:focus{
+  outline:none;
+  border-color:var(--ink-soft);
+  box-shadow:0 0 0 3px rgba(156,124,44,0.16);
+}
+.select-wrap{border-radius:3px; transition:border-color .15s, background .15s;}
+.select-wrap:hover{border-color:var(--ink-soft); background:rgba(236,231,218,0.6);}
+.reset-btn, .show-more-btn, .cmp-map-mode-btn, .compare-btn{
+  border-radius:3px;
+  transition:background .15s, color .15s, border-color .15s, transform .1s;
+}
+.reset-btn:not(:disabled):hover, .show-more-btn:hover, .compare-btn:hover{border-color:var(--ink);}
+.reset-btn:not(:disabled):active, .show-more-btn:active, .cmp-map-mode-btn:active{transform:translateY(1px);}
+.cmp-map-mode-btn:hover:not(.active){background:rgba(36,31,24,0.07);}
+.yr-input{border-radius:3px;}
+
+/* list — sticky column head, calmer rows, clearer hover */
+.list-head{
+  position:sticky; top:var(--bar-h,96px); z-index:20;
+  background:var(--paper);
+  color:var(--ink-soft);
+  border-bottom:1px solid var(--ink) !important;
+  box-shadow:0 6px 10px -8px rgba(46,28,14,0.4);
+}
+.row{position:relative; z-index:1; background:var(--paper);}
+.row{
+  border-bottom:1px solid var(--line);
+  transition:background .14s ease, box-shadow .14s ease;
+}
+.row:hover{background:rgba(220,213,194,0.5) !important;}
+.row.open{background:rgba(220,213,194,0.66) !important; box-shadow:inset 3px 0 0 var(--stamp-red);}
+.type-badge{border-radius:3px;}
+
+/* map — framed like a plate, with a soft drop */
+#mapSvgWrap, .map-svg-wrap-cmp{
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  box-shadow:var(--shadow-md);
+  overflow:hidden;
+  background:var(--paper);
+}
+#mapLegend, .map-hint-box, #mapCountryCard, .map-tooltip{
+  border-radius:var(--r);
+  box-shadow:var(--shadow-md);
+  backdrop-filter:saturate(1.05) blur(2px);
+}
+
+/* stats / bases panels */
+#statsViewFull .stats-block, #basesViewFull .base-card, .def-card, .cmp-stats-pane{
+  border-radius:var(--r);
+}
+.foot-ttl{color:var(--stamp-red);}
+
+/* focus visibility across the page */
+:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+/* ---- event timeline (inside an opened row) ---- */
+.evt-tl{margin:14px 0 4px; padding:12px 14px 12px; border:1px solid var(--line); border-radius:4px; background:rgba(236,231,218,0.6);}
+.evt-tl:empty{display:none;}
+.etl-ttl{font-family:var(--mono); font-size:10px; letter-spacing:1.6px; text-transform:uppercase; color:var(--stamp-red); margin-bottom:8px;}
+.etl-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px 26px;}
+.etl-col{min-width:0;}
+.etl-sub{font-family:var(--mono); font-size:9.5px; letter-spacing:1.1px; text-transform:uppercase; color:var(--ink-soft); margin-bottom:6px;}
+.etl-note{font-family:var(--serif); font-size:12.5px; line-height:1.45; color:var(--ink-soft); font-style:italic; margin-top:6px; text-wrap:pretty;}
+.etl-chips{display:inline-flex; flex-wrap:wrap; gap:3px;}
+.etl-chips i{font-style:normal; font-family:var(--mono); font-size:8.5px; letter-spacing:0.6px; padding:1px 4px; border:1px solid var(--line); border-radius:2px; background:var(--paper); color:var(--ink);}
+.etl-same{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.etl-same b{font-family:var(--mono); font-size:12px; color:var(--ink);}
+.etl-same .etl-note{flex:1 1 100%; margin-top:2px;}
+.etl-pin{width:10px; height:10px; border-radius:50%; background:var(--ink); box-shadow:0 0 0 3px rgba(36,31,24,0.12);}
+.etl-dates{position:relative; height:118px; margin:0 6px; overflow:visible;}
+.etl-dates > .etl-axis{position:absolute; left:0; right:0; top:59px; height:1px; background:var(--ink-soft);}
+.etl-date{position:absolute; top:0; bottom:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; width:0;}
+.etl-dot{position:absolute; top:54px; width:11px; height:11px; border-radius:50%; background:var(--ink); border:2px solid var(--paper); box-shadow:0 0 0 1px var(--ink);}
+.etl-date.mo .etl-dot{background:var(--paper); border-style:dashed;}
+.etl-lbl{position:absolute; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:3px; width:max-content; max-width:min(120px,38cqw); text-align:center;}
+.etl-dates{container-type:inline-size;}
+/* end labels grow inward so they never hang past the track */
+.etl-date.al .etl-lbl{left:-6px; transform:none; align-items:flex-start; text-align:left;}
+.etl-date.ar .etl-lbl{left:auto; right:-6px; transform:none; align-items:flex-end; text-align:right;}
+.etl-date.al .etl-chips{justify-content:flex-start;}
+.etl-date.ar .etl-chips{justify-content:flex-end;}
+.etl-date.up .etl-lbl{top:0;}
+.etl-date.dn .etl-lbl{top:72px;}
+.etl-lbl b{font-family:var(--mono); font-size:10.5px; color:var(--ink); white-space:nowrap;}
+.etl-lbl em{font-family:var(--mono); font-size:8.5px; font-style:normal; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.8px;}
+.etl-country{position:relative; padding:0 4px;}
+.etl-lane{position:relative;}
+.etl-lane-coups{height:34px;}
+.etl-lane-coups > .etl-axis{position:absolute; left:0; right:0; top:22px; height:1px; background:var(--ink-soft);}
+.etl-coup{position:absolute; top:22px; width:8px; height:8px; border-radius:50%; transform:translate(-50%,-50%); border:1px solid var(--paper); cursor:default; transition:transform .12s;}
+.etl-coup:hover{transform:translate(-50%,-50%) scale(1.5);}
+.etl-coup.cur{width:13px; height:13px; z-index:2; box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--stamp-red);}
+.etl-coup.cur b{position:absolute; bottom:15px; left:50%; transform:translateX(-50%); font-family:var(--mono); font-size:10px; color:var(--stamp-red);}
+.etl-lane-hist{height:14px;}
+.etl-hist{position:absolute; top:3px; width:7px; height:7px; background:var(--ink-soft); transform:translateX(-50%) rotate(45deg); opacity:0.75; cursor:default;}
+.etl-hist:hover{opacity:1; background:var(--ink);}
+.etl-ticks{position:relative; height:14px; border-top:1px dashed var(--line);}
+.etl-ticks span{position:absolute; top:2px; transform:translateX(-50%); font-family:var(--mono); font-size:9px; color:var(--ink-soft);}
+.etl-key{display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; font-family:var(--mono); font-size:9px; letter-spacing:0.5px; color:var(--ink-soft);}
+.etl-key span{display:inline-flex; align-items:center; gap:5px;}
+.etl-key i{display:inline-block; width:8px; height:8px;}
+.etl-key .k-cur{border-radius:50%; background:var(--ink); box-shadow:0 0 0 1.5px var(--paper),0 0 0 2.5px var(--stamp-red);}
+.etl-key .k-coup{border-radius:50%; background:var(--ink-soft);}
+.etl-key .k-hist{width:6px; height:6px; background:var(--ink-soft); transform:rotate(45deg);}
+.etl-near-ttl{font-family:var(--mono); font-size:9.5px; letter-spacing:1.1px; text-transform:uppercase; color:var(--ink-soft); margin:12px 0 4px;}
+.etl-near{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px;}
+.etl-near li{display:flex; gap:9px; align-items:baseline; font-family:var(--serif); font-size:13px; line-height:1.35; color:var(--ink);}
+.etl-near li span{font-family:var(--mono); font-size:10.5px; color:var(--ink-soft); flex:0 0 36px;}
+.etl-near li span.s{color:var(--stamp-red); font-weight:600;}
+.etl-src{font-family:var(--mono); font-size:8.5px; letter-spacing:0.8px; color:var(--ink-soft); margin-top:8px; text-transform:uppercase;}
+.etl-loading{animation:etlPulse 1.4s ease-in-out infinite;}
+@keyframes etlPulse{50%{opacity:.45;}}
+
+/* guide overlay: scrollable, with its own close affordance */
+#tutorialScreen, #readingScreen{overflow-y:auto; padding:40px 20px; background:rgba(236,231,218,0.98);}
+.oce-guide-close{
+  position:fixed; top:18px; right:22px; z-index:1002;
+  font-family:var(--mono); font-size:11px; letter-spacing:1px; text-transform:uppercase;
+  background:var(--ink); color:var(--paper); border:none; border-radius:3px;
+  padding:9px 13px; cursor:pointer;
+}
+
+/* ---- map rail: filter console organised in three clear groups ----
+   1 · search + filters   2 · period (years, compare) → histogram → slider   3 · sort */
+@media (min-width:900px){
+  #mapRail > .filter-console .filter-console-inner{
+    grid-template-columns:auto 62px auto 62px minmax(0,1fr) auto !important;
+    align-items:center; column-gap:6px; row-gap:0;
+    padding:12px 14px !important;
+  }
+  #mapRail .filter-console-inner > .toolbar{
+    grid-column:1 / -1; grid-row:1;
+    display:grid !important; grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-flow:row dense; gap:6px !important;
+    padding-bottom:12px; margin:0 0 10px !important; border-bottom:1px dashed var(--line);
+  }
+  #mapRail .toolbar > .search-wrap{grid-column:1 / 6; grid-row:1; min-width:0 !important; flex:none !important;}
+  #mapRail .toolbar > .reset-btn{grid-column:6 / 7; grid-row:1; justify-content:center; padding:0 !important; min-width:0;}
+  #mapRail .toolbar > .reset-btn > span{display:none;}
+  #mapRail .toolbar > .select-wrap{grid-column:span 3; flex:none !important; min-width:0 !important;}
+  #mapRail .toolbar > .count{display:none !important;}
+
+  #mapRail .filter-console-inner > .year-range-wrap{display:contents !important;}
+  /* bottom line: Period [from]–[to] · Sort by · Compare */
+  #mapRail .year-range-wrap > .yr-lbl:first-child{grid-column:1; grid-row:5;}
+  #mapRail #yearMinLabel{grid-column:2; grid-row:5; width:100%;}
+  #mapRail .year-range-wrap > span.yr-lbl:not(:first-child){grid-column:3; grid-row:5;}
+  #mapRail #yearMaxLabel{grid-column:4; grid-row:5; width:100%;}
+  #mapRail #compareBtn{grid-column:6; grid-row:5; justify-self:end; margin:0 !important; white-space:nowrap;}
+  #mapRail .year-range-wrap > *{margin-top:10px !important;}
+  #mapRail .year-range-wrap > #dualRange{margin-top:2px !important;}
+
+  #mapRail .filter-console-inner > #timelineStrip{
+    grid-column:1 / -1; grid-row:2;
+    margin:0 !important; padding:0 !important; border:none !important;
+  }
+  #mapRail .year-range-wrap > #dualRange{grid-column:1 / -1; grid-row:3; width:100% !important;}
+  /* dashed rule between the slider and the bottom line */
+  #mapRail .filter-console-inner::after{content:""; grid-column:1 / -1; grid-row:4; height:0; border-top:1px dashed var(--line); margin-top:10px;}
+
+  #mapRail .year-range-wrap > .sort-inline{
+    grid-column:5; grid-row:5;
+    padding:0 0 0 8px; border-left:1px solid var(--line); margin-left:4px !important;
+    display:flex; align-items:center; gap:6px; min-width:0;
+  }
+  #mapRail .year-range-wrap > .sort-inline .sort-lbl{display:inline !important; white-space:nowrap;}
+  #mapRail .year-range-wrap > .sort-inline select{flex:1 1 auto; min-width:0; width:100%; text-overflow:ellipsis;}
+  #mapRail .filter-console-inner > #compareWrap{grid-column:1 / -1; grid-row:6;}
+}
+
+/* ---- map rail: source cards in an even 3×2 grid sized to the column ---- */
+@media (min-width:900px){
+}
+
+/* ---- map rail: external sources stacked at the full column width ---- */
+@media (min-width:900px){
+  #mapRail .detail .ext-row{display:grid !important; grid-template-columns:minmax(0,1fr); gap:8px;}
+  #mapRail .detail .ext-row > *{width:auto !important; max-width:none !important; min-width:0; margin:0 !important; box-sizing:border-box;}
+  #mapRail .detail .ext-row .wiki-card{align-items:flex-start;}
+  #mapRail .detail .ext-row .wiki-text{min-width:0;}
+}
+
+#mapSvgWrap{position:relative;}
+/* enlarged map: fills the viewport under the header */
+body.map-enlarged #split-container.split-mode > #mapView{
+  position:fixed !important; z-index:55;
+  inset:var(--bar-h,56px) 0 0 0 !important;
+  margin:0 !important; transform:none !important;
+  width:auto !important; height:auto !important; max-height:none !important; min-height:0 !important; padding:12px var(--gut) 16px !important;
+  background:var(--paper); display:flex !important; flex-direction:column;
+}
+body.map-enlarged #split-container.split-mode > #mapView > #mapSvgWrap{flex:1 1 auto !important; aspect-ratio:auto !important; height:auto !important; min-height:0 !important;}
+body.map-enlarged #split-container.split-mode > #mapView > #mapSvgWrap > svg{height:100% !important;}
+body.map-enlarged{overflow:hidden;}
+
+/* map-mode button row never shrinks inside the map's flex column */
+#mapView > #mainMapModeBtns{flex:0 0 auto; min-height:max-content;}
+body.map-enlarged #split-container.split-mode > #mapView > #mainMapModeBtns{flex:0 0 auto !important; height:auto !important; overflow:visible; margin-bottom:8px !important;}
+
+/* KPI toggles live in the header now */
+.stats .kpi-btn{display:none !important;}
+.stat-card--btn .breakdown-row{padding-right:0 !important;}
+.oce-bar .oce-toggle.active{background:#ECE7DA; color:#2E1C0E; border-color:#ECE7DA;}
+.oce-bar .oce-toggle.active:hover{background:#ECE7DA; color:#2E1C0E;}
+
+.oce-ico-btn{white-space:nowrap; flex-shrink:0;}
+/* header toggles: icon-only until there is room for their labels */
+.oce-bar .oce-toggle{padding:0; width:30px; height:30px; justify-content:center; gap:0;}
+.oce-bar .view-tab{padding:8px 11px !important;}
+.oce-bar .oce-toggle > span{display:none;}
+@media (min-width:1440px){
+  .oce-bar .oce-toggle{width:auto; height:auto; padding:8px 13px; gap:7px;}
+  .oce-bar .oce-toggle > span{display:inline;}
+}
+
+/* map rail: slider on top, then Period · Sort · Compare as one wrapping line */
+@media (min-width:900px){
+  #mapRail .filter-console-inner::after{display:none;}
+  #mapRail .filter-console-inner > .year-range-wrap{
+    display:flex !important; flex-wrap:wrap; align-items:center;
+    gap:8px 6px; grid-column:1 / -1; grid-row:3; margin:0 !important;
+  }
+  #mapRail .year-range-wrap > *{margin-top:0 !important; grid-column:auto !important; grid-row:auto !important;}
+  /* line 1: Period [from]–[to] + slider (as in the List tab); line 2: Sort · Compare */
+  #mapRail .year-range-wrap > #dualRange{order:0; flex:1 1 110px; min-width:90px; width:auto !important; margin:0 0 0 6px !important; padding:0; border:none;}
+  #mapRail .year-range-wrap > .sort-inline{order:1; flex:1 1 calc(100% - 110px) !important;}
+  #mapRail #compareBtn{order:2;}
+  #mapRail #yearMinLabel, #mapRail #yearMaxLabel{width:58px !important; flex:0 0 58px;}
+  #mapRail .year-range-wrap > .sort-inline{flex:1 1 180px; margin-left:4px !important; min-width:150px;}
+  #mapRail #compareBtn{margin-left:auto !important; flex:0 0 auto;}
+}
+
+/* Export matches the other header buttons (mono caps, cream icon, same height) */
+.oce-bar #exportWrap{height:30px; display:flex; align-items:center; background:transparent !important;}
+.oce-bar #exportWrap .sel-icon{color:rgba(236,231,218,0.78) !important; margin:0 2px 0 10px;}
+.oce-bar #exportWrap .cs-trigger{
+  font-family:var(--mono); font-size:10.5px !important; letter-spacing:1.1px !important; text-transform:uppercase;
+  color:rgba(236,231,218,0.78) !important; padding:0 11px 0 5px !important; height:30px; align-items:center;
+}
+.oce-bar #exportWrap:hover .cs-trigger, .oce-bar #exportWrap:hover .sel-icon{color:#ECE7DA !important;}
+.oce-bar #langSwitch{height:30px; align-items:center;}
+.oce-bar .lang-btn{height:100%; display:flex; align-items:center;}

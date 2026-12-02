@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app/app.css">
+<link rel="stylesheet" href="app/shell.css?v=14">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</helmet>
+
+<div class="oce-bar" style="position:sticky;top:0;z-index:60;background:#2E1C0E;box-shadow:0 1px 0 rgba(236,231,218,0.14),0 6px 18px rgba(46,28,14,0.18)">
+  <div style="display:flex;align-items:center;gap:clamp(14px,2vw,34px);padding:12px clamp(14px,2.2vw,40px);flex-wrap:wrap">
+    <a href="#" style="display:flex;align-items:center;text-decoration:none;min-width:0">
+      <span style="font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:clamp(28px,2.6vw,38px);letter-spacing:4px;color:#ECE7DA;line-height:1">CCOUP</span>
+    </a>
+
+    <div class="view-tabs" style="margin-left:auto">
+      <button class="view-tab" data-view="list" data-i18n-title="tabListTitle" title="Lista de todos os golpes catalogados, com filtros por período, região, tipo e nível de consistência"><svg viewBox="0 0 13 13" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 2.5h10M1.5 6.5h10M1.5 10.5h10" stroke-linecap="round"></path></svg><span data-i18n="tabList">Lista</span></button>
+      <button class="view-tab active" data-view="map" data-i18n-title="tabMapTitle" title="Mapa mundial com países coloridos pelo grau médio de consistência e círculos proporcionais à quantidade de eventos"><svg viewBox="0 0 13 13" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.1"><circle cx="6.5" cy="6.5" r="5.4"></circle><path d="M6.5 1.1v10.8M1.1 6.5h10.8M2.3 3.4h8.4M2.3 9.6h8.4" stroke-width="0.9"></path></svg><span data-i18n="tabMap">Mapa</span></button>
+      <span aria-hidden="true" style="width:1px;align-self:stretch;margin:4px 8px;background:rgba(236,231,218,0.22)"></span>
+      <button class="view-tab" data-view="stats" data-i18n-title="tabStatsTitle" title="Visão geral estatística: distribuição por tipo, nível de consistência, décadas e países"><svg viewBox="0 0 13 13" width="12" height="12" fill="currentColor"><rect x="1" y="9" width="2.2" height="3" rx="0.3"></rect><rect x="4" y="6" width="2.2" height="6" rx="0.3"></rect><rect x="6.9" y="3.5" width="2.2" height="8.5" rx="0.3"></rect><rect x="9.8" y="1" width="2.2" height="11" rx="0.3"></rect></svg><span data-i18n="tabStats">Estatísticas</span></button>
+      <button class="view-tab" data-view="bases" data-i18n-title="tabBasesTitle" title="Definições operacionais e referências completas das 6 bases de dados"><svg viewBox="0 0 13 13" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.1"><rect x="1" y="1" width="11" height="3.2" rx="0.4"></rect><rect x="1" y="4.9" width="11" height="3.2" rx="0.4"></rect><rect x="1" y="8.8" width="11" height="3.2" rx="0.4"></rect></svg><span data-i18n="tabBases">Bases</span></button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+      <button type="button" class="oce-ico-btn oce-toggle" id="hdrConspBtn" data-act="toggleConspiracies" aria-pressed="false" title="Contar conspirações">
+        <svg viewBox="0 0 13 13" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.1"><circle cx="6.5" cy="6.5" r="5"></circle><circle cx="6.5" cy="6.5" r="1.3" fill="currentColor" stroke="none"></circle></svg>
+        <span data-i18n="conspBtnLbl">Contar conspirações</span>
+      </button>
+      <button type="button" class="oce-ico-btn oce-toggle" id="hdrCovBtn" data-act="toggleCoverage" aria-pressed="false" title="Ignorar cobertura">
+        <svg viewBox="0 0 13 13" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.1"><rect x="1" y="2.5" width="11" height="8" rx="0.5"></rect><path d="M1 5.2h11M4.2 2.5v8M8 2.5v8" stroke-width="0.9"></path></svg>
+        <span data-i18n="covBtnLbl">Ignorar cobertura</span>
+      </button>
+      <span aria-hidden="true" style="width:1px;align-self:stretch;margin:4px 2px;background:rgba(236,231,218,0.22)"></span>
+      <button type="button" class="oce-ico-btn oce-toggle" data-act="showTutorial" data-i18n-title="shellGuideTitle" title="Guia de leitura: símbolos, níveis de consistência e como ler cada linha">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"></circle><path d="M9.6 9.2a2.5 2.5 0 114.3 1.8c-.9.8-1.9 1.3-1.9 2.6"></path><path d="M12 17.2h.01"></path></svg>
+        <span data-i18n="shellGuideBtn">Guia</span>
+      </button>
+      <div id="exportRail">
+        <div class="select-wrap" id="exportWrap" data-i18n-title="exportBtnTitle" title="Exportar dados filtrados (CSV ou XLS)">
+          <svg class="sel-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"></path></svg>
+          <select id="exportSel" data-single>
+            <option value="" data-i18n="exportBtnLbl">Exportar</option>
+            <option value="csv">CSV</option>
+            <option value="xlsx">XLS</option>
+          </select>
+        </div>
+      </div>
+      <div class="lang-switch" id="langSwitch">
+        <button type="button" class="lang-btn" data-lang="en" data-act="setLang" data-arg="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="es" data-act="setLang" data-arg="es">ES</button>
+        <button type="button" class="lang-btn" data-lang="pt" data-act="setLang" data-arg="pt">PT</button>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="stats" id="statsPanel"></div>
+
+<div class="filter-console" id="filterConsole">
+<div class="filter-console-inner">
+<div class="toolbar">
+  <div class="search-wrap">
+    <input type="text" id="search" data-i18n-placeholder="searchPlaceholder" placeholder="Buscar país ou ano…">
+    <button type="button" class="search-clear" id="searchClear" data-i18n-aria-label="clearSearchAria" aria-label="Limpar busca">✕</button>
+  </div>
+  <div class="select-wrap" id="regionWrap">
+    <svg class="sel-icon" viewBox="0 0 13 13" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.1"><circle cx="6.5" cy="6.5" r="5.5"></circle><path d="M6.5 1v11M1 6.5h11M2.2 3.5h9M2.2 9.5h9" stroke-width="0.9"></path></svg>
+    <select id="regionSel">
+      <option value="all" data-i18n="optAllRegions">Todas as regiões</option>
+      <option value="África" data-i18n="regionAfrica">África</option>
+      <option value="Américas" data-i18n="regionAmericas">Américas</option>
+      <option value="Ásia e Pacífico" data-i18n="regionAsiaPacific">Ásia e Pacífico</option>
+      <option value="Europa" data-i18n="regionEurope">Europa</option>
+      <option value="Oriente Médio" data-i18n="regionMiddleEast">Oriente Médio</option>
+    </select>
+  </div>
+  <div class="select-wrap" id="filterWrap">
+    <svg class="sel-icon" viewBox="0 0 13 13" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.1"><rect x="2" y="2" width="9" height="9" rx="0.5"></rect><rect x="4.5" y="4.5" width="4" height="4" rx="0.3" fill="currentColor" stroke="none"></rect></svg>
+    <select id="filterSel">
+      <option value="all" data-i18n="optAllLevels">Todos os níveis</option>
+      <option value="6" data-i18n="levelConsensus">Consenso (100%)</option>
+      <option value="4-5" data-i18n="levelHigh">Elevado (≥67%)</option>
+      <option value="2-3" data-i18n="levelMid">Moderado (≥33%)</option>
+      <option value="1" data-i18n="levelLow">Disputado (&lt;33%)</option>
+    </select>
+  </div>
+  <div class="select-wrap" id="typeWrap">
+    <svg class="sel-icon" viewBox="0 0 13 13" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6.5" cy="6.5" r="4.3"></circle><circle cx="6.5" cy="6.5" r="1.6" fill="currentColor" stroke="none"></circle></svg>
+    <select id="typeSel">
+      <option value="all" data-i18n="optAllTypes">Todos os tipos</option>
+      <option value="success" data-i18n="typeSuccess">Sucesso</option>
+      <option value="attempt" data-i18n="typeAttempt">Tentativa</option>
+      <option value="conspiracy" data-i18n="typeConspiracy">Conspiração</option>
+    </select>
+  </div>
+  <div class="select-wrap" id="basesWrap" data-i18n-title="basesWrapTitle" title="Mostrar apenas eventos reconhecidos por uma base de dados específica.">
+    <svg class="sel-icon" viewBox="0 0 13 13" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.1"><rect x="1" y="1" width="11" height="3.2" rx="0.4"></rect><rect x="1" y="4.9" width="11" height="3.2" rx="0.4"></rect><rect x="1" y="8.8" width="11" height="3.2" rx="0.4"></rect></svg>
+    <select id="basesSel">
+      <option value="all" data-i18n="optAllBases">Todas as bases</option>
+      <option value="CAM">CAM</option>
+      <option value="Cline">Cline</option>
+      <option value="CSP">CSP</option>
+      <option value="Colpus">Colpus</option>
+      <option value="Global">Global</option>
+      <option value="Regime">Regime</option>
+    </select>
+  </div>
+  <button class="reset-btn" id="resetBtn" disabled data-i18n-title="resetBtnTitle" title="Limpar todos os filtros"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg><span data-i18n="resetBtnLbl">Limpar</span></button>
+  <div class="count" id="countLabel" style="display:none"></div>
+</div>
+<div id="timelineStrip"></div>
+<div class="year-range-wrap">
+  <span class="yr-lbl"><span class="cmp-badge cmp-badge-a" id="periodALabel" style="display:none">A</span> <span data-i18n="periodLbl">Período:</span></span>
+  <input type="number" class="yr-input" id="yearMinLabel" placeholder="…">
+  <span class="yr-lbl">–</span>
+  <input type="number" class="yr-input" id="yearMaxLabel" placeholder="…">
+  <div class="dual-range" id="dualRange">
+    <div class="dual-range-track"></div>
+    <div class="dual-range-fill" id="dualRangeFill"></div>
+    <div id="dualRangeFillB"></div>
+    <input type="range" id="yearMin" step="1">
+    <input type="range" id="yearMax" step="1">
+    <input type="range" id="yearBMinRange" step="1" style="display:none">
+    <input type="range" id="yearBMaxRange" step="1" style="display:none">
+    <span class="range-grip" id="rangeGrip"></span>
+    <span class="range-grip range-grip-b" id="rangeGripB"></span>
+  </div>
+  <button class="compare-btn" id="compareBtn" data-act="toggleCompare">⇄ <span data-i18n="compareBtnLbl">Comparar</span></button>
+  <div class="sort-inline">
+    <svg viewBox="0 0 13 13" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.2" style="color:var(--ink-soft);flex-shrink:0"><path d="M1 3h8M1 6.5h5.5M1 10h3" stroke-linecap="round"></path><path d="M10.5 2v9M8 9l2.5 3 2.5-3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <span class="sort-lbl" data-i18n="sortLbl">Ordenar por</span>
+    <select id="sortSel">
+      <option value="pct_desc" data-i18n="sortPctDesc">Maior consistência primeiro</option>
+      <option value="pct_asc" data-i18n="sortPctAsc">Mais disputado primeiro</option>
+      <option value="year_desc" data-i18n="sortYearDesc">Ano (recente → antigo)</option>
+      <option value="year_asc" data-i18n="sortYearAsc">Ano (antigo → recente)</option>
+      <option value="country" data-i18n="sortCountryAsc">País (A–Z)</option>
+      <option value="country_desc" data-i18n="sortCountryDesc">País (Z–A)</option>
+    </select>
+  </div>
+</div>
+<div id="compareWrap">
+  <div class="cmp-b-row">
+    <span class="yr-lbl"><span class="cmp-badge cmp-badge-b">B</span> <span data-i18n="periodLbl">Período:</span></span>
+    <input type="number" class="yr-input yr-input-b" id="yearBMinInput" placeholder="…">
+    <span class="yr-lbl">–</span>
+    <input type="number" class="yr-input yr-input-b" id="yearBMaxInput" placeholder="…">
+    <div class="cmp-map-mode-btns" id="cmpMapModeBtns">
+      <button class="cmp-map-mode-btn active" data-act="setCmpMapMode" data-arg="full">◎ <span data-i18n="mapModeFull">Consistência + Eventos</span></button>
+      <button class="cmp-map-mode-btn" data-act="setCmpMapMode" data-arg="consensus">■ <span data-i18n="mapModeConsensus">Consistência</span></button>
+      <button class="cmp-map-mode-btn" data-act="setCmpMapMode" data-arg="count">● <span data-i18n="mapModeCount">Eventos</span></button>
+      <button class="cmp-map-mode-btn" data-act="setCmpMapMode" data-arg="type">◐ <span data-i18n="mapModeType">Tipo</span></button>
+      <button class="cmp-map-mode-btn" id="cmpEnlargeBtn" data-act="toggleCmpEnlarge">⛶ <span data-i18n="enlargeMapsBtn">Ampliar mapas</span></button>
+    </div>
+    <div class="cmp-toggles" id="cmpToggles"></div>
+  </div>
+</div>
+</div>
+</div>
+
+<div id="split-container">
+
+<main id="list"></main>
+
+<div class="show-more-wrap" id="showMoreWrap">
+  <div class="show-more-count" id="showMoreCount"></div>
+  <div class="show-more-btns">
+    <button class="show-more-btn" id="showMoreBtn">Mostrar mais</button>
+    <button class="show-more-btn" id="showAllBtn" data-i18n="showAllBtnLbl">Mostrar tudo</button>
+  </div>
+</div>
+
+<div id="mapView">
+  <div class="cmp-map-mode-btns show" id="mainMapModeBtns" style="margin-bottom:6px">
+    <button class="cmp-map-mode-btn active" data-act="setMainMapMode" data-arg="full">◎ <span data-i18n="mapModeFull">Consistência + Eventos</span></button>
+    <button class="cmp-map-mode-btn" data-act="setMainMapMode" data-arg="consensus">■ <span data-i18n="mapModeConsensus">Consistência</span></button>
+    <button class="cmp-map-mode-btn" data-act="setMainMapMode" data-arg="count">● <span data-i18n="mapModeCount">Eventos</span></button>
+    <button class="cmp-map-mode-btn" data-act="setMainMapMode" data-arg="type">◐ <span data-i18n="mapModeType">Tipo</span></button>
+    <div class="map-region-btns" id="mapRegionBtns" data-i18n-title="mapRegionBtnsTitle" title="Selecionar todos os países da região em bloco, como se fosse um único país">
+      <button class="cmp-map-mode-btn" data-region="África" data-act="toggleMapRegion" data-arg="África" data-i18n="regionAfrica">África</button>
+      <button class="cmp-map-mode-btn" data-region="Américas" data-act="toggleMapRegion" data-arg="Américas" data-i18n="regionAmericas">Américas</button>
+      <button class="cmp-map-mode-btn" data-region="Ásia e Pacífico" data-act="toggleMapRegion" data-arg="Ásia e Pacífico" data-i18n="regionAsiaPacific">Ásia e Pacífico</button>
+      <button class="cmp-map-mode-btn" data-region="Europa" data-act="toggleMapRegion" data-arg="Europa" data-i18n="regionEurope">Europa</button>
+      <button class="cmp-map-mode-btn" data-region="Oriente Médio" data-act="toggleMapRegion" data-arg="Oriente Médio" data-i18n="regionMiddleEast">Oriente Médio</button>
+    </div>
+  </div>
+  <div id="mapSvgWrap">
+    <div id="mapLegend">
+      <div class="ml-title" data-i18n="mapLegendAvgConsistency">CONSISTÊNCIA PADRONIZADA</div>
+      <div class="ml-row"><span class="ml-swatch" style="background:#3F5C3A"></span>≥ 80%</div>
+      <div class="ml-row"><span class="ml-swatch" style="background:#9C7C2C"></span>55 – 79%</div>
+      <div class="ml-row"><span class="ml-swatch" style="background:#B5604C"></span>30 – 54%</div>
+      <div class="ml-row"><span class="ml-swatch" style="background:#8C2F1E"></span>&lt; 30%</div>
+      <div class="ml-row" style="margin-top:5px"><span class="ml-swatch" style="background:#B8B4A8"></span><span data-i18n="mapLegendNoData">sem dados</span></div>
+      <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px">
+        <div class="ml-title" data-i18n="mapLegendEventsCircle">EVENTOS (círculo)</div>
+        <div style="display:flex;gap:8px;align-items:flex-end;margin-top:5px">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="rgba(91,81,66,0.65)" stroke="#ECE7DA" stroke-width="0.8"></circle></svg>
+            <span class="ml-sz-lbl">1</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="rgba(91,81,66,0.65)" stroke="#ECE7DA" stroke-width="0.8"></circle></svg>
+            <span class="ml-sz-lbl">~10</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.5" fill="rgba(91,81,66,0.65)" stroke="#ECE7DA" stroke-width="0.8"></circle></svg>
+            <span class="ml-sz-lbl">20+</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="map-hint-box">
+      <div class="map-hint-row">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="1" width="5" height="8" rx="2.5"></rect>
+          <line x1="6" y1="3" x2="6" y2="5"></line>
+        </svg>
+        <span data-i18n="hintScrollZoom">Scroll para zoom</span>
+      </div>
+      <div class="map-hint-row">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="6" y1="1" x2="6" y2="11"></line>
+          <line x1="1" y1="6" x2="11" y2="6"></line>
+          <polyline points="4.5,3 6,1 7.5,3"></polyline>
+          <polyline points="4.5,9 6,11 7.5,9"></polyline>
+          <polyline points="3,4.5 1,6 3,7.5"></polyline>
+          <polyline points="9,4.5 11,6 9,7.5"></polyline>
+        </svg>
+        <span data-i18n="hintDragMove">Arraste para mover</span>
+      </div>
+      <div class="map-hint-row">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" stroke="none">
+          <path d="M3,1 L3,8.5 L5,6.8 L6.2,10.2 L7.4,9.7 L6.2,6.3 L9,6.3 Z"></path>
+        </svg>
+        <span data-i18n="hintClickDetails">Clique para detalhes</span>
+      </div>
+    </div>
+    <div id="mapCountryCard"></div>
+    <button type="button" data-act="toggleMapEnlarge" data-i18n-title="mapEnlargeTitle" title="Ampliar mapa" style="position:absolute;top:8px;right:8px;z-index:7;width:24px;height:24px;display:flex;align-items:center;justify-content:center;background:rgba(236,231,218,0.94);border:1px solid #B8AE96;border-radius:4px;color:#241F18;cursor:pointer;box-shadow:0 2px 8px rgba(46,28,14,0.12)" style-hover="background:#ECE7DA;border-color:#241F18">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg>
+    </button>
+    <div style="position:absolute;right:8px;top:38px;z-index:7;display:flex;flex-direction:column;background:rgba(236,231,218,0.94);border:1px solid #B8AE96;border-radius:4px;overflow:hidden;box-shadow:0 2px 8px rgba(46,28,14,0.12)">
+      <button type="button" data-act="mapZoomBy" data-arg="1.6" data-i18n-title="mapZoomIn" title="Aproximar" style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;border-bottom:1px solid #B8AE96;color:#241F18;cursor:pointer" style-hover="background:#ECE7DA"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+      <button type="button" data-act="mapZoomBy" data-arg="0.625" data-i18n-title="mapZoomOut" title="Afastar" style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;color:#241F18;cursor:pointer" style-hover="background:#ECE7DA"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+    </div>
+  </div>
+  <div class="map-tooltip" id="mapTooltip"></div>
+</div>
+<div id="mapCountryPanel"></div>
+
+</div>
+
+<div id="compareLayout">
+  <div class="cmp-panes">
+    <div class="cmp-pane" id="cmpPaneA">
+      <div class="cmp-pane-hdr">
+        <span class="cmp-badge cmp-badge-a">A</span>
+        <span class="cmp-pane-period" id="cmpPeriodA"></span>
+        <span class="cmp-pane-count" id="cmpCountA"></span>
+        <span class="cmp-markers" id="cmpMarkersA"></span>
+      </div>
+      <div class="cmp-stats-pane" id="statsViewA"></div>
+      <div class="map-svg-wrap-cmp" id="mapSvgWrapA"></div>
+      <div class="cmp-list-pane" id="listA"></div>
+      <div class="show-more-wrap cmp-show-more" id="showMoreWrapA">
+        <div class="show-more-count" id="showMoreCountA"></div>
+        <div class="show-more-btns">
+          <button class="show-more-btn" id="showMoreBtnA">Mostrar mais</button>
+          <button class="show-more-btn" id="showAllBtnA" data-i18n="showAllBtnLbl">Mostrar tudo</button>
+        </div>
+      </div>
+    </div>
+    <div class="cmp-pane" id="cmpPaneB">
+      <div class="cmp-pane-hdr">
+        <span class="cmp-badge cmp-badge-b">B</span>
+        <span class="cmp-pane-period" id="cmpPeriodB"></span>
+        <span class="cmp-pane-count" id="cmpCountB"></span>
+        <span class="cmp-markers" id="cmpMarkersB"></span>
+      </div>
+      <div class="cmp-stats-pane" id="statsViewB"></div>
+      <div class="map-svg-wrap-cmp" id="mapSvgWrapB"></div>
+      <div class="cmp-list-pane" id="listB"></div>
+      <div class="show-more-wrap cmp-show-more" id="showMoreWrapB">
+        <div class="show-more-count" id="showMoreCountB"></div>
+        <div class="show-more-btns">
+          <button class="show-more-btn" id="showMoreBtnB">Mostrar mais</button>
+          <button class="show-more-btn" id="showAllBtnB" data-i18n="showAllBtnLbl">Mostrar tudo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="comparePanel"></div>
+
+<div id="statsViewFull"></div>
+
+<div id="basesViewFull"></div>
+
+<footer>
+  <div class="foot-ttl" data-i18n="footMethodologyTtl">Metodologia</div>
+  <p data-i18n="footMethodologyP1">Cada base foi filtrada para reter eventos de golpe, tentativa de golpe e, quando a base distingue,
+  conspirações/planos alegados. Eventos da mesma base, país e data dentro de uma janela de 20 dias foram agrupados como a
+  mesma ocorrência, exceto quando caem em anos civis diferentes — nesse caso permanecem separados. Regime (Bjørnskov &amp; Rode) registra até três golpes por país-ano (ano + mês, sem dia exato); seu
+  registro é associado a qualquer ocorrência datada do mesmo país-ano(-mês), e quando não há mês informado, casa com
+  qualquer ocorrência do mesmo ano — uma limitação conhecida do desenho desse dado, não um erro de pareamento. Países-código
+  seguem o padrão Correlates of War (COW); CSP e Regime foram pareados por nome de país. Percentual = nº de bases que
+  reconhecem a ocorrência / 6.</p>
+  <div class="foot-ttl" data-i18n="footEventTypeTtl">Tipo de evento</div>
+  <p data-i18n="footEventTypeP1">Apenas Cline e CSP distinguem conspirações das demais bases; CAM, Colpus,
+  Global e Regime classificam somente sucesso/tentativa. O tipo mostrado em cada ocorrência é o predominante entre as
+  fontes que a reconhecem (empate decidido a favor da classificação mais "forte": sucesso &gt; tentativa &gt; conspiração);
+  o card de cada fonte mostra a classificação que ela própria atribuiu.</p>
+  <div class="foot-ttl" data-i18n="footExternalSourcesTtl">Fontes externas</div>
+  <p data-i18n="footExternalSourcesP1">Quando o evento está documentado
+  no Source Document oficial do Cline Center (v2.2.2), mostramos os links de Wikipédia e as manchetes de jornal que a
+  própria equipe da Cline citou como evidência ao codificar aquele evento. O Codebook da CAM (v3.0) também documenta links
+  diretos de notícias para os golpes que adicionou após 2017; quando esse link existe, buscamos uma pré-visualização
+  (imagem/vídeo e descrição) da própria página de origem. Quando nenhuma dessas fontes está disponível, a página faz uma
+  busca ao vivo na API da Wikipédia como alternativa.</p>
+  <div class="foot-ttl" data-i18n="footAuthorTtl">Autor</div>
+  <p>Vinicius Torres Barros de Melo — <span data-i18n="footContactLabel">dúvidas e sugestões</span>: viniciustorresb@hotmail.com</p>
+</footer>
+
+<div id="tutorialScreen" class="hide">
+  <button type="button" class="oce-guide-close" data-act="enterApp" data-i18n="shellCloseBtn">✕ Fechar</button>
+  <div class="onb-content onb-content-wide">
+    <h1 class="onb-title" data-i18n="symbolsTitle">Guia</h1>
+    <div class="onb-icon-grid onb-icon-grid-cols">
+      <div class="onb-icon-col">
+        <div class="onb-icon-sec-ttl" data-i18n="eventTypeTitle">Tipo de evento</div>
+        <div class="onb-icon-row">
+          <div class="onb-icon-box"><svg viewBox="0 0 13 13" width="30" height="30"><circle cx="6.5" cy="6.5" r="5" fill="#3D7691"></circle></svg></div>
+          <div class="onb-icon-txt"><b data-i18n="successLbl">Sucesso</b><span data-i18n="successDesc">Golpe bem-sucedido.</span></div>
+        </div>
+        <div class="onb-icon-row">
+          <div class="onb-icon-box"><svg viewBox="0 0 13 13" width="30" height="30"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="#C1701C" stroke-width="1.1"></circle><path d="M6.5 1.5A5 5 0 016.5 11.5Z" fill="#C1701C"></path></svg></div>
+          <div class="onb-icon-txt"><b data-i18n="attemptLbl">Tentativa</b><span data-i18n="attemptDesc">Golpe frustrado.</span></div>
+        </div>
+        <div class="onb-icon-row">
+          <div class="onb-icon-box"><svg viewBox="0 0 13 13" width="30" height="30"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="#5B5142" stroke-width="1.1"></circle></svg></div>
+          <div class="onb-icon-txt"><b data-i18n="conspiracyLbl">Conspiração</b><span data-i18n="conspiracyDesc">Golpe não executado (alegado ou planejado).</span></div>
+        </div>
+        <div class="onb-icon-row">
+          <div class="onb-icon-box"><svg viewBox="0 0 13 13" width="30" height="30" fill="none" stroke="var(--ink-soft)" stroke-width="1.1"><circle cx="6.5" cy="6.5" r="5"></circle><circle cx="6.5" cy="6.5" r="1.3" fill="var(--ink-soft)" stroke="none"></circle></svg></div>
+          <div class="onb-icon-txt"><b data-i18n="countConspLbl">Contar conspirações</b><span data-i18n="countConspDesc">Esse botão mostra conspirações. Poucas bases as listam, por isso a consistência média é mais fiel com apenas sucesso e tentativa.</span></div>
+        </div>
+      </div>
+      <div class="onb-icon-col">
+        <div class="onb-icon-sec-ttl" data-i18n="consistencyDegreeTitle">Nível de consistência</div>
+        <div class="onb-icon-row">
+          <div class="onb-icon-box"><svg viewBox="0 0 13 13" width="30" height="30"><rect x="2" y="2" width="9" height="9" rx="0.5" fill="#3F5C3A"></rect></svg></div>
+          <div class="onb-icon-txt"><b data-i18n="consensusLbl">Consenso (100%)</b><span data-i18n="consensusDesc">Todas as bases registram o evento.</span></div>
+        </div>
+        <div class="onb-icon-row">
+          <div class="onb-icon-box"><svg viewBox="0 0 13 13" width="30" height="30"><rect x="2" y="2" width="9" height="9" rx="0.5" fill="none" stroke="#9C7C2C" stroke-width="1.1"></rect><rect x="3.25" y="3.25" width="6.5" height="6.5" rx="0.4" fill="#9C7C2C"></rect></svg></div>
+          <div class="onb-icon-txt"><b data-i18n="highLbl">Elevado (≥67%)</b><span data-i18n="highDesc">A maioria das bases registra o evento.</span></div>
+        </div>
+        <div class="onb-icon-row">
+          <div class="onb-icon-box"><svg viewBox="0 0 13 13" width="30" height="30"><rect x="2" y="2" width="9" height="9" rx="0.5" fill="none" stroke="#B5604C" stroke-width="1.1"></rect><rect x="4.5" y="4.5" width="4" height="4" rx="0.3" fill="#B5604C"></rect></svg></div>
+          <div class="onb-icon-txt"><b data-i18n="midLbl">Moderado (≥33%)</b><span data-i18n="midDesc">Algumas das bases registram o evento.</span></div>
+        </div>
+        <div class="onb-icon-row">
+          <div class="onb-icon-box"><svg viewBox="0 0 13 13" width="30" height="30"><rect x="2" y="2" width="9" height="9" rx="0.5" fill="none" stroke="#8C2F1E" stroke-width="1.1"></rect><rect x="5.7" y="5.7" width="1.6" height="1.6" rx="0.2" fill="#8C2F1E"></rect></svg></div>
+          <div class="onb-icon-txt"><b data-i18n="lowLbl">Disputado (&lt;33%)</b><span data-i18n="lowDesc">Quase nenhuma base registra o evento.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="onb-actions">
+      <button class="onb-btn" data-act="showReading"><span data-i18n="continueBtn">Continuar</span>
+        <svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+      <button class="onb-skip" data-act="enterApp" data-i18n="skipBtn">Pular</button>
+    </div>
+  </div>
+</div>
+
+<div id="readingScreen" class="hide">
+  <button type="button" class="oce-guide-close" data-act="enterApp" data-i18n="shellCloseBtn">✕ Fechar</button>
+  <div class="onb-content onb-content-wide">
+    <h1 class="onb-title" data-i18n="readingTitle">Como ler cada linha</h1>
+
+    <div class="onb-icon-sec-ttl" data-i18n="readingBarsTitle">As seis caixas ao lado do evento</div>
+    <div class="onb-demo-row">
+      <div class="onb-demo-box">
+        <div class="onb-seg"><i class="on" style="background:#3F5C3A"></i><i class="on" style="background:#3F5C3A"></i><i class="on" style="background:#3F5C3A"></i><i class="on" style="background:#3F5C3A"></i><i class="on" style="background:#3F5C3A"></i><i class="on" style="background:#3F5C3A"></i></div>
+        <div class="onb-demo-pct" style="color:#3F5C3A"><span>100%</span></div>
+      </div>
+      <div class="onb-icon-txt">
+        <b data-i18n="readingBarsFullLbl">Uma caixa por base de dados</b>
+        <span data-i18n="readingBarsFullDesc">A base registra o evento quando sua caixa está preenchida. A porcentagem mostra a consistência de registro entre as bases. Uma barra com todas as caixas preenchidas tem 100% de consistência.</span>
+      </div>
+    </div>
+    <div class="onb-demo-row">
+      <div class="onb-demo-box">
+        <div class="onb-seg"><i class="on" style="background:#9C7C2C"></i><i class="on" style="background:#9C7C2C"></i><i></i><i class="on" style="background:#9C7C2C"></i><i class="on" style="background:#9C7C2C"></i><i></i></div>
+        <div class="onb-demo-pct" style="color:#9C7C2C"><span>67%</span></div>
+      </div>
+      <div class="onb-icon-txt">
+        <b data-i18n="readingBarsEmptyLbl">Vazia: a base não reconhece</b>
+        <span data-i18n="readingBarsEmptyDesc">A base não registrou o evento. Isso significa discordância entre as fontes, e reduz a porcentagem da consistência.</span>
+      </div>
+    </div>
+    <div class="onb-demo-row no-rule">
+      <div class="onb-demo-box">
+        <div class="onb-seg"><i class="on" style="background:#3F5C3A"></i><i class="on" style="background:#3F5C3A"></i><i class="nocov"></i><i class="nocov"></i><i class="nocov"></i><i class="nocov"></i></div>
+        <div class="onb-demo-pct" style="color:#3F5C3A"><span class="onb-demo-seal" style="color:#B5604C">2/6</span><span>100%</span></div>
+      </div>
+      <div class="onb-icon-txt">
+        <b data-i18n="readingBarsDottedLbl">Sem caixa: fora da cobertura</b>
+        <span data-i18n="readingBarsDottedDesc">Bases que não cobrem a data do evento não o registram, logo, não contam como discordância nem no cálculo da consistência.</span>
+      </div>
+    </div>
+
+    <div class="onb-icon-sec-ttl" data-i18n="readingSealTitle">O selo de evidência</div>
+    <div class="onb-demo-row no-rule">
+      <div class="onb-demo-box">
+        <div class="onb-demo-pct" style="color:#3F5C3A"><span class="onb-demo-seal" style="color:#8C2F1E">1/6</span><span>100%</span></div>
+        <div class="onb-demo-cap" data-i18n="readingSealCap">1 base cobre · ela reconhece</div>
+      </div>
+      <div class="onb-icon-txt">
+        <b data-i18n="readingSealLbl">Quando faltam bases, aparece um selo</b>
+        <span data-i18n="readingSealDesc">Mostra quantas bases cobrem a data do evento. Sem selo significa que todas as seis o cobrem (é o caso de 90% dos eventos). Com selo, leia a porcentagem com reserva: 100% sobre uma única base não é o mesmo que 100% sobre seis. Com uma base só, aliás, não existe quem discorde, e o número é 100% por definição.</span>
+      </div>
+    </div>
+
+    <div class="onb-icon-sec-ttl" data-i18n="readingAvgTitle">A consistência padronizada</div>
+    <div class="onb-icon-txt" style="gap:8px">
+      <span data-i18n="readingAvgDesc">Eventos cobertos por menos bases tendem a ter sua porcentagem inflada. Para evitar que isso se reflita nos cálculos agregados, apenas nas médias, o lugar de cada base ausente é preenchido com o comportamento médio do acervo, e o evento é recontado sobre as seis.</span>
+      <span data-i18n="readingAvgWhere">A consistência padronizada vale apenas para médias: a geral, décadas, países, regiões, mapa e comparações. A porcentagem de cada evento na lista e o arquivo exportado seguem sendo a razão literal.</span>
+      <div class="onb-avg-demo">
+        <div class="onb-demo-box">
+          <div class="onb-seg"><i class="on" style="background:#3F5C3A"></i><i class="on" style="background:#3F5C3A"></i><i class="nocov"></i><i class="nocov"></i><i class="nocov"></i><i class="nocov"></i></div>
+          <div class="onb-demo-pct" style="color:#3F5C3A"><span class="onb-demo-seal" style="color:#B5604C">2/6</span><span>100%</span></div>
+          <div class="onb-demo-cap" data-i18n="readingAvgDemoRaw">crua · 2 de 6 cobrem</div>
+        </div>
+        <div class="onb-avg-arrow">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span data-i18n="readingAvgDemoFill">os 4 lugares vazios recebem a média do acervo (56%)</span>
+        </div>
+        <div class="onb-demo-box">
+          <div class="onb-seg"><i class="on" style="background:#3F5C3A"></i><i class="on" style="background:#3F5C3A"></i><i class="est"></i><i class="est"></i><i class="est"></i><i class="est"></i></div>
+          <div class="onb-demo-pct" style="color:#9C7C2C"><span class="onb-demo-seal" style="color:var(--ink-soft)">6/6</span><span>71%</span></div>
+          <div class="onb-demo-cap" data-i18n="readingAvgDemoStd">padronizada · 6 de 6</div>
+        </div>
+      </div>
+      <div class="onb-calc">
+        <span data-i18n="readingAvgEx1">Evento com 2 bases, ambas reconhecem → cru 100%</span><br>
+        <span data-i18n="readingAvgEx2">4 lugares vazios preenchidos com a média do acervo (56%) → padronizada 71%</span>
+      </div>
+    </div>
+
+    <div class="onb-actions" style="margin-top:26px">
+      <button class="onb-btn" data-act="enterApp"><span data-i18n="startExploringBtn">Começar a explorar</span>
+        <svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;entryView&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;map&quot;,&quot;list&quot;,&quot;stats&quot;,&quot;bases&quot;],&quot;default&quot;:&quot;map&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Entry&quot;}}">
+class Component extends DCLogic {
+  componentDidMount(){
+    if (window.__ccoupBooted) return;
+    window.__ccoupBooted = true;
+
+    // delegated handlers — the app exposes its actions on window
+    document.addEventListener('click', e => {
+      const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!el) return;
+      const fn = window[el.dataset.act];
+      if (typeof fn === 'function') fn(el.dataset.arg);
+    });
+    document.addEventListener('change', e => {
+      const el = e.target;
+      if (el && el.id === 'exportSel' && el.value && typeof window.exportFilteredData === 'function') {
+        window.exportFilteredData(el.value);
+        el.value = '';
+      }
+    });
+
+    const bar = document.querySelector('.oce-bar');
+    const chrome = () => [bar, document.getElementById('statsPanel'), document.getElementById('filterConsole')].filter(Boolean);
+    const setH = () => {
+      const root = document.documentElement.style;
+      if (bar) root.setProperty('--bar-h', bar.offsetHeight + 'px');
+      // total height of the fixed chrome above the map/list pair, plus breathing room
+      const last = document.getElementById('filterConsole');
+      const bottom = last ? last.offsetTop + last.offsetHeight : 320;
+      root.setProperty('--top-h', Math.round(bottom + 22) + 'px');
+    };
+    setH();
+    if (window.ResizeObserver) { const ro = new ResizeObserver(setH); chrome().forEach(el => ro.observe(el)); }
+    window.addEventListener('resize', setH);
+    setTimeout(setH, 400); setTimeout(setH, 1200);
+
+    const load = src => new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = rej;
+      document.body.appendChild(s);
+    });
+
+    const start = () => load('app/data.js')
+      .then(() => load('app/app.js?v=5'))
+      .then(() => load('app/event-timeline.js'))
+      .then(() => {
+        document.body.style.overflow = '';
+        // land on map + list together
+        // map view puts the data header + console in the right column, beside the map
+        const sc = document.getElementById('split-container');
+        const stats = document.getElementById('statsPanel');
+        const fc = document.getElementById('filterConsole');
+        const listEl = document.getElementById('list');
+        const anchor = sc && sc.parentElement ? sc : null;
+        const more = document.getElementById('showMoreWrap');
+        let rail = null;
+        const relayout = name => {
+          if (!sc || !stats || !fc || !anchor) return;
+          if (name === 'map') {
+            document.body.classList.add('map-layout');
+            if (!rail) { rail = document.createElement('div'); rail.id = 'mapRail'; }
+            if (rail.parentElement !== sc) sc.appendChild(rail);
+            // one scroll container for the whole right column
+            [stats, fc, listEl, more].forEach(el => { if (el) rail.appendChild(el); });
+          } else {
+            document.body.classList.remove('map-layout');
+            const p = anchor.parentElement;
+            p.insertBefore(stats, anchor);
+            p.insertBefore(fc, anchor);
+            if (listEl) sc.appendChild(listEl);
+            if (more) sc.appendChild(more);
+            if (rail && rail.parentElement) rail.remove();
+          }
+        };
+        const orig = window.setView;
+        if (typeof orig === 'function') {
+          window.setView = name => { relayout(name); return orig(name); };
+        }
+        if (typeof window.setView === 'function') window.setView(this.props.entryView || 'map');
+      })
+      .catch(err => console.error('CCOUP boot failed', err));
+
+    // wait for d3 / topojson from the helmet before booting the app
+    const ready = () => window.d3 && window.topojson;
+    if (ready()) start();
+    else {
+      let n = 0;
+      const iv = setInterval(() => {
+        if (ready() || ++n > 200) { clearInterval(iv); start(); }
+      }, 50);
+    }
+  }
+  renderVals(){ return {}; }
+}
+
+</script>
+</body>
+</html>
